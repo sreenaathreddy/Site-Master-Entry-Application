@@ -1,0 +1,1050 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Telecom Master Data Portal - Site DG & EB Collector</title>
+    <!-- Stylesheets -->
+    <link rel="stylesheet" href="style.css">
+    <!-- FontAwesome for Premium Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- SheetJS for Exporting Beautiful Excel Sheets -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+    <!-- App Toast Notifications -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <div class="app-container">
+        <!-- Floating Navigation & Role Switcher -->
+        <nav class="top-nav" id="topNav">
+            <div class="brand-section">
+                <div class="brand-icon">
+                    <i class="fa-solid fa-tower-cell"></i>
+                </div>
+                <div>
+                    <h1 class="brand-title">Telecom Site Master</h1>
+                    <span style="font-size: 0.7rem; color: var(--text-muted); font-weight: 700; tracking: 0.5px; text-transform: uppercase;">DG & EB Data Collection</span>
+                </div>
+            </div>
+            
+            <div class="user-profile-row" style="display: none;">
+                <div class="user-profile">
+                    <div class="user-avatar" id="avatarLetter">FT</div>
+                    <div class="user-name" id="profileName">Field Technician</div>
+                </div>
+                <button class="btn btn-danger" onclick="logoutCurrentSession()" style="padding: 8px 14px; font-size: 0.8rem; height: 32px;" title="Secure Logout"><i class="fa-solid fa-right-from-bracket"></i> Logout</button>
+            </div>
+        </nav>
+
+        <!-- Main App Views -->
+        <main class="view-container">
+
+            <!-- ================= VIEW 1: GATEWAY / AUTH SELECTOR ================= -->
+            <section id="authView" class="app-view">
+                
+                <!-- 1. LOGIN CARD -->
+                <div class="auth-card" id="loginCard">
+                    <div class="auth-header">
+                        <div class="auth-logo">
+                            <i class="fa-solid fa-shield-halved"></i>
+                        </div>
+                        <h2>Telecom Portal Login</h2>
+                        <p>Enter credentials to access the Telecom Site Master Portal.</p>
+                    </div>
+                    <form onsubmit="event.preventDefault(); handleUserLogin();">
+                        <div class="input-group" style="margin-bottom: 16px; text-align: left;">
+                            <label for="loginUsername">Username</label>
+                            <input type="text" id="loginUsername" class="input-control" placeholder="Enter username (e.g. tech1, mis1)" required>
+                        </div>
+                        <div class="input-group" style="margin-bottom: 24px; text-align: left;">
+                            <label for="loginPassword">Password</label>
+                            <input type="password" id="loginPassword" class="input-control" placeholder="Enter password" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary" style="width: 100%; padding: 14px; font-size: 1rem;"><i class="fa-solid fa-right-to-bracket"></i> Log In</button>
+                    </form>
+                    <div style="margin-top: 24px; font-size: 0.95rem; color: var(--text-secondary); font-weight: 500;">
+                        Don't have an account? <a href="javascript:void(0)" onclick="toggleAuthCard('signup')" style="color: var(--accent); font-weight: 700; text-decoration: underline;">Sign Up</a>
+                    </div>
+                    <div style="margin-top: 24px; font-size: 0.8rem; color: var(--text-muted); border-top: 1px solid var(--border); padding-top: 16px; text-align: left; line-height: 1.5;">
+                        <i class="fa-solid fa-circle-info" style="color: var(--accent);"></i> <strong>Pre-seeded Sandbox Accounts (Password: password123):</strong><br>
+                        • Technician Hubs: <code>tech1</code>, <code>tech2</code> (Approved)<br>
+                        • MIS Verifier: <code>mis1</code> | • IE Auditor: <code>ie1</code> | • IL Signoff: <code>il1</code>
+                    </div>
+                    <!-- Developer Credit -->
+                    <div style="text-align: center; margin-top: 24px; font-size: 0.65rem; color: var(--text-muted); font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase;">
+                        Application developed by S3 Skill Nation
+                    </div>
+                </div>
+
+                <!-- 2. SIGNUP CARD (Hidden by default) -->
+                <div class="auth-card" id="signupCard" style="display: none; max-width: 520px;">
+                    <div class="auth-header">
+                        <div class="auth-logo">
+                            <i class="fa-solid fa-user-plus"></i>
+                        </div>
+                        <h2>Technician Sign Up</h2>
+                        <p>Create a technician account. Registration requests require authorization from MIS, IE, or IL portals.</p>
+                    </div>
+                    <form onsubmit="event.preventDefault(); handleUserSignup();">
+                        <div class="input-row">
+                            <div class="input-group" style="text-align: left;">
+                                <label for="signupTechName">Technician Name <span class="required">*</span></label>
+                                <input type="text" id="signupTechName" class="input-control" placeholder="e.g. Ramesh Kumar" required>
+                            </div>
+                            <div class="input-group" style="text-align: left;">
+                                <label for="signupMobile">Mobile Number <span class="required">*</span></label>
+                                <input type="tel" id="signupMobile" class="input-control" placeholder="10-digit number" pattern="[0-9]{10}" required>
+                            </div>
+                        </div>
+                        <div class="input-group" style="margin-bottom: 16px; text-align: left;">
+                            <label for="signupUsername">Username <span class="required">*</span></label>
+                            <input type="text" id="signupUsername" class="input-control" placeholder="Choose unique username" required>
+                        </div>
+                        <div class="input-row">
+                            <div class="input-group" style="text-align: left;">
+                                <label for="signupPassword">Password <span class="required">*</span></label>
+                                <input type="password" id="signupPassword" class="input-control" placeholder="Password" required>
+                            </div>
+                            <div class="input-group" style="text-align: left;">
+                                <label for="signupConfirmPassword">Confirm Password <span class="required">*</span></label>
+                                <input type="password" id="signupConfirmPassword" class="input-control" placeholder="Re-enter password" required>
+                            </div>
+                        </div>
+                        <div class="input-group" style="margin-bottom: 24px; text-align: left;">
+                            <label for="signupLocation">Technician Location / Hub <span class="required">*</span></label>
+                            <input type="text" id="signupLocation" class="input-control" placeholder="e.g. Lucknow, UP" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary" style="width: 100%; padding: 14px; font-size: 1rem;"><i class="fa-solid fa-user-check"></i> Create an Account</button>
+                    </form>
+                    <div style="margin-top: 24px; font-size: 0.95rem; color: var(--text-secondary); font-weight: 500;">
+                        Already have an account? <a href="javascript:void(0)" onclick="toggleAuthCard('login')" style="color: var(--accent); font-weight: 700; text-decoration: underline;">Log In</a>
+                    </div>
+                    <!-- Developer Credit -->
+                    <div style="text-align: center; margin-top: 24px; font-size: 0.65rem; color: var(--text-muted); font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase;">
+                        Application developed by S3 Skill Nation
+                    </div>
+                </div>
+
+            </section>
+
+            <!-- ================= VIEW 2: FIELD TEAM DASHBOARD ================= -->
+            <section id="fieldTeamDashboardView" class="app-view">
+                <!-- Metrics Grid for Field Team -->
+                <div class="dashboard-stats">
+                    <div class="stat-card total">
+                        <div class="stat-info">
+                            <span class="stat-title">Sites Data Entry Completed</span>
+                            <span class="stat-value" id="field-stat-completed">0</span>
+                        </div>
+                        <div class="stat-icon">
+                            <i class="fa-solid fa-folder-closed"></i>
+                        </div>
+                    </div>
+                    <div class="stat-card approved">
+                        <div class="stat-info">
+                            <span class="stat-title">Approved Sites</span>
+                            <span class="stat-value" id="field-stat-approved">0</span>
+                        </div>
+                        <div class="stat-icon">
+                            <i class="fa-solid fa-circle-check"></i>
+                        </div>
+                    </div>
+                    <div class="stat-card rejected">
+                        <div class="stat-info">
+                            <span class="stat-title">Action Required (Rejected)</span>
+                            <span class="stat-value" id="field-stat-rejected">0</span>
+                        </div>
+                        <div class="stat-icon" style="background-color: var(--danger-light); color: var(--danger);">
+                            <i class="fa-solid fa-triangle-exclamation"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Site list Card -->
+                <div class="table-section-card">
+                    <div class="table-filter-bar">
+                        <h2 style="font-family: var(--font-heading); font-size: 1.25rem; font-weight: 700; color: var(--text-primary);"><i class="fa-solid fa-list-check" style="color: var(--accent); margin-right: 8px;"></i> Completed Site Entries</h2>
+                        <div style="display: flex; gap: 10px; flex-wrap: wrap; width: 100%; max-width: 480px; justify-content: flex-end;">
+                            <select id="fieldTeamNameFilter" class="input-control filter-select" onchange="filterFieldTeamTable()" style="max-height: 40px; padding: 6px 12px; font-size: 0.85rem;">
+                                <option value="All">All Field Technicians</option>
+                                <option value="Ramesh Kumar">Ramesh Kumar</option>
+                                <option value="Amit Sharma">Amit Sharma</option>
+                                <option value="Senthil Balaji">Senthil Balaji</option>
+                                <option value="Vikram Rathore">Vikram Rathore</option>
+                            </select>
+                            <button class="btn btn-primary" onclick="openNewEntryForm()"><i class="fa-solid fa-plus"></i> + New Entry</button>
+                        </div>
+                    </div>
+
+                    <div class="table-container">
+                        <table id="fieldTeamTable">
+                            <thead>
+                                <tr>
+                                    <th>SAP ID</th>
+                                    <th>Submission Date & Time</th>
+                                    <th>Field Team Name (Technician)</th>
+                                    <th>DG Serial</th>
+                                    <th>EB Meter Serial</th>
+                                    <th>Status</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="fieldTeamTableBody">
+                                <!-- Dynamic rows added via JS -->
+                            </tbody>
+                        </table>
+                        <div class="empty-state" id="fieldTableEmptyState" style="display:none;">
+                            <i class="fa-solid fa-circle-info"></i>
+                            <p>No site master entries completed yet. Click "+ New Site Master Entry" to log your first record.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ================= VIEW 3: FIELD TEAM DATA ENTRY ================= -->
+            <section id="fieldTeamFormView" class="app-view">
+                <div class="form-header-bar">
+                    <div class="form-title">
+                        <h1>New Site Master Entry</h1>
+                        <p>Fill out the technical infrastructure parameters and upload validation photographs.</p>
+                    </div>
+                    <div style="display: flex; gap: 12px;">
+                        <button class="btn btn-secondary" onclick="goBackToDashboard()"><i class="fa-solid fa-arrow-left-long"></i> Back to Dashboard</button>
+                        <button class="btn btn-secondary" onclick="resetFormState()"><i class="fa-solid fa-rotate-left"></i> Reset Form</button>
+                    </div>
+                </div>
+
+                <!-- Step progress navigator -->
+                <div class="form-steps">
+                    <div class="form-step-pill active" onclick="jumpToStep(1)" id="stepPill-1">
+                        <span class="step-num">1</span> Basic Site Details
+                    </div>
+                    <div class="form-step-pill" onclick="jumpToStep(2)" id="stepPill-2">
+                        <span class="step-num">2</span> Diesel Generator (DG)
+                    </div>
+                    <div class="form-step-pill" onclick="jumpToStep(3)" id="stepPill-3">
+                        <span class="step-num">3</span> Battery Details
+                    </div>
+                    <div class="form-step-pill" onclick="jumpToStep(4)" id="stepPill-4">
+                        <span class="step-num">4</span> Electricity Board (EB)
+                    </div>
+                    <div class="form-step-pill" onclick="jumpToStep(5)" id="stepPill-5">
+                        <span class="step-num">5</span> PM & Topup
+                    </div>
+                </div>
+
+                <!-- Form container wrapped in premium Desktop App Window -->
+                <div class="window-container">
+                    <div class="window-header">
+                        <div class="window-controls">
+                            <span class="dot close" title="Close Session" onclick="goBackToDashboard()"></span>
+                            <span class="dot minimize" title="Minimize Window"></span>
+                            <span class="dot maximize" title="Toggle Fullscreen"></span>
+                        </div>
+                        <div class="window-title-group">
+                            <span class="window-title"><i class="fa-solid fa-folder-open" style="color: var(--accent); margin-right: 6px;"></i> Telecom Data Collector Session</span>
+                            <span class="window-status" id="windowStatusTag"><i class="fa-solid fa-circle" style="color: var(--success); font-size: 8px; margin-right: 4px; animation: pulse 1.5s infinite;"></i> Active Entry</span>
+                        </div>
+                        <div class="window-step-count" id="windowStepText">Step 1 of 5</div>
+                    </div>
+                    <div class="window-body">
+                        <form id="masterForm" onsubmit="event.preventDefault(); transitionToPreview();">
+                    
+                    <!-- STEP 1: Basic Site Details -->
+                    <div class="form-step-section active-section" id="stepSection-1">
+                        <div class="form-card">
+                            <div class="form-card-title">
+                                <i class="fa-solid fa-map-location-dot"></i> Basic Site Identification
+                            </div>
+                            <div class="input-row" style="grid-template-columns: 1fr;">
+                                <div class="input-group" style="width: 100%;">
+                                    <label>Site ID (SAP ID) <span class="required">*</span></label>
+                                    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; width: 100%;">
+                                        <span style="font-weight: 700; color: var(--accent); font-size: 1.05rem; background: #f3e8ff; padding: 10px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border); user-select: none; box-shadow: var(--shadow-sm);">I-AP-</span>
+                                        <input type="text" id="sapCircleCode" class="input-control" placeholder="Circle/Circle Code (e.g. LKO)" style="flex: 1; min-width: 120px;" required oninput="updateSapId()">
+                                        <span style="color: var(--text-secondary); font-weight: 700;">-</span>
+                                        <select id="sapSiteOption" class="input-control" style="flex: 1.2; min-width: 155px;" required onchange="updateSapId()">
+                                            <option value="" disabled selected>Select Option</option>
+                                            <option value="ENB">ENB (eNodeB / Macro)</option>
+                                            <option value="ESC">ESC (Enterprise Small Cell)</option>
+                                            <option value="OSC">OSC (Outdoor Small Cell)</option>
+                                            <option value="COW">COW (Cell on Wheels)</option>
+                                            <option value="IBS">IBS (In-Building Solution)</option>
+                                        </select>
+                                        <span style="color: var(--text-secondary); font-weight: 700;">-</span>
+                                        <input type="number" id="sapSiteNumber" class="input-control" placeholder="Site Number (e.g. 4081)" min="1" step="1" style="flex: 1; min-width: 120px;" required oninput="updateSapId()">
+                                    </div>
+                                    <p class="upload-hint" style="margin-top: 6px; font-weight: 600; color: var(--text-secondary);">Generated Site ID: <strong id="sapIdPreview" style="color: var(--accent); font-size: 0.95rem; font-weight: 800; letter-spacing: 0.5px;">I-AP-____-____-____</strong></p>
+                                    <input type="hidden" id="sapId" required>
+                                </div>
+                            </div>
+                            <div class="input-row">
+                                <div class="input-group">
+                                    <label for="submissionDate">Data Submission Date <span class="required">*</span></label>
+                                    <input type="date" id="submissionDate" class="input-control" required>
+                                </div>
+                                <div class="input-group">
+                                    <label for="towerType">Tower Type <span class="required">*</span></label>
+                                    <select id="towerType" class="input-control" required>
+                                        <option value="" disabled selected>Select Tower Type</option>
+                                        <option value="GBT">GBT (Ground Based Tower)</option>
+                                        <option value="RTT">RTT (Roof Top Tower)</option>
+                                        <option value="RTP">RTP (Roof Top Pole)</option>
+                                        <option value="COW">COW (Cell on Wheels)</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="input-row">
+                                <div class="input-group">
+                                    <label for="technicianName">Technician Name <span class="required">*</span></label>
+                                    <select id="technicianName" class="input-control" required>
+                                        <option value="" disabled selected>Select technician</option>
+                                        <option value="Ramesh Kumar">Ramesh Kumar</option>
+                                        <option value="Amit Sharma">Amit Sharma</option>
+                                        <option value="Senthil Balaji">Senthil Balaji</option>
+                                        <option value="Vikram Rathore">Vikram Rathore</option>
+                                    </select>
+                                </div>
+                                <div class="input-group">
+                                    <label for="riggerName">Rigger Name <span class="required">*</span></label>
+                                    <select id="riggerName" class="input-control" required>
+                                        <option value="" disabled selected>Select rigger</option>
+                                        <option value="Sunil Yadav">Sunil Yadav</option>
+                                        <option value="Karan Singh">Karan Singh</option>
+                                        <option value="Pradeep Mandal">Pradeep Mandal</option>
+                                        <option value="Vijay Patil">Vijay Patil</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="input-group">
+                                <label for="siteAddress">Site Address <span class="required">*</span></label>
+                                <textarea id="siteAddress" class="input-control" rows="3" placeholder="Enter full site location details..." style="resize:none;" required></textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- STEP 2: Diesel Generator (DG) details -->
+                    <div class="form-step-section" id="stepSection-2" style="display:none;">
+                        <div class="form-card">
+                            <div class="form-card-title">
+                                <i class="fa-solid fa-engine"></i> Diesel Generator (DG) Master Data
+                            </div>
+                            <div class="input-row">
+                                <div class="input-group">
+                                    <label for="dgMake">DG Make / Manufacturer <span class="required">*</span></label>
+                                    <select id="dgMake" class="input-control" required>
+                                        <option value="" disabled selected>Select DG Make</option>
+                                        <option value="Cummins">Cummins</option>
+                                        <option value="Kirloskar">Kirloskar</option>
+                                        <option value="Mahindra Powerol">Mahindra Powerol</option>
+                                        <option value="Caterpillar">Caterpillar</option>
+                                    </select>
+                                </div>
+                                <div class="input-group">
+                                    <label for="dgCapacity">DG Capacity (kVA) <span class="required">*</span></label>
+                                    <input type="number" id="dgCapacity" class="input-control" placeholder="e.g. 15, 25, 62.5" min="1" step="0.1" required>
+                                </div>
+                                <div class="input-group">
+                                    <label for="dgSerial">DG Engine Serial Number <span class="required">*</span></label>
+                                    <input type="text" id="dgSerial" class="input-control" placeholder="Enter DG Serial Number" required>
+                                </div>
+                                <div class="input-group">
+                                    <label for="dgTankCapacity">DG Tank Capacity (Litres) <span class="required">*</span></label>
+                                    <input type="number" id="dgTankCapacity" class="input-control" placeholder="e.g. 120, 200, 500" min="10" step="1" required>
+                                </div>
+                            </div>
+
+                            <div class="input-group" style="margin-top: 12px;">
+                                <label>DG Validation Photo <span class="required">*</span></label>
+                                <div class="upload-zone" id="uploadZone-dg">
+                                    <i class="fa-solid fa-cloud-arrow-up upload-icon"></i>
+                                    <p class="upload-text">Upload validation photograph showing DG Engine and serial code plate.</p>
+                                    <div class="upload-btn-row">
+                                        <button type="button" class="upload-btn camera-btn" onclick="triggerCameraCapture('dg')"><i class="fa-solid fa-camera"></i> Live Photo</button>
+                                        <button type="button" class="upload-btn gallery-btn" onclick="triggerGalleryUpload('dg')"><i class="fa-solid fa-folder-open"></i> Phone Gallery</button>
+                                    </div>
+                                    <p class="upload-hint" style="margin-top: 8px;">* Live photos automatically tagged with GPS coordinates</p>
+                                    
+                                    <!-- Hidden camera and gallery files inputs -->
+                                    <input type="file" id="file-dg-camera" class="file-input" accept="image/*" capture="environment" onchange="handleLiveFileSelect(this, 'dg')">
+                                    <input type="file" id="file-dg-gallery" class="file-input" accept="image/*" onchange="handleGalleryFileSelect(this, 'dg')">
+                                </div>
+                                <div class="photo-preview-container" id="previewContainer-dg"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- STEP 3: Battery Details -->
+                    <div class="form-step-section" id="stepSection-3" style="display:none;">
+                        <div class="form-card">
+                            <div class="form-card-title">
+                                <i class="fa-solid fa-car-battery"></i> DG Battery Specifications
+                            </div>
+                            <div class="input-row">
+                                <div class="input-group">
+                                    <label for="batteryType">Battery Type <span class="required">*</span></label>
+                                    <select id="batteryType" class="input-control" required>
+                                        <option value="" disabled selected>Select Battery Type</option>
+                                        <option value="Lead Acid (Vented)">Lead Acid (Vented)</option>
+                                        <option value="SMF (Valve Regulated)">SMF (Valve Regulated)</option>
+                                        <option value="Lithium Ion">Lithium Ion</option>
+                                    </select>
+                                </div>
+                                <div class="input-group">
+                                    <label for="batteryMake">Battery Make / Manufacturer <span class="required">*</span></label>
+                                    <select id="batteryMake" class="input-control" required>
+                                        <option value="" disabled selected>Select Battery Make</option>
+                                        <option value="Exide">Exide</option>
+                                        <option value="Amaron">Amaron</option>
+                                        <option value="HBL Power">HBL Power</option>
+                                        <option value="Luminous">Luminous</option>
+                                    </select>
+                                </div>
+                                <div class="input-group">
+                                    <label for="batteryQty">Battery Quantity <span class="required">*</span></label>
+                                    <input type="number" id="batteryQty" class="input-control" min="1" max="12" placeholder="Number of batteries" required>
+                                </div>
+                                <div class="input-group">
+                                    <label for="batterySerial">DG Battery Bank Serial Number <span class="required">*</span></label>
+                                    <input type="text" id="batterySerial" class="input-control" placeholder="Enter Battery Bank Serial No." required>
+                                </div>
+                            </div>
+
+                            <div class="input-group" style="margin-top: 12px;">
+                                <label>Battery Bank Validation Photo <span class="required">*</span></label>
+                                <div class="upload-zone" id="uploadZone-battery">
+                                    <i class="fa-solid fa-cloud-arrow-up upload-icon"></i>
+                                    <p class="upload-text">Upload validation photograph showing battery bank serial labels.</p>
+                                    <div class="upload-btn-row">
+                                        <button type="button" class="upload-btn camera-btn" onclick="triggerCameraCapture('battery')"><i class="fa-solid fa-camera"></i> Live Photo</button>
+                                        <button type="button" class="upload-btn gallery-btn" onclick="triggerGalleryUpload('battery')"><i class="fa-solid fa-folder-open"></i> Phone Gallery</button>
+                                    </div>
+                                    <p class="upload-hint" style="margin-top: 8px;">* Live photos automatically tagged with GPS coordinates</p>
+
+                                    <!-- Hidden camera and gallery files inputs -->
+                                    <input type="file" id="file-battery-camera" class="file-input" accept="image/*" capture="environment" onchange="handleLiveFileSelect(this, 'battery')">
+                                    <input type="file" id="file-battery-gallery" class="file-input" accept="image/*" onchange="handleGalleryFileSelect(this, 'battery')">
+                                </div>
+                                <div class="photo-preview-container" id="previewContainer-battery"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- STEP 4: Electricity Board (EB) details -->
+                    <div class="form-step-section" id="stepSection-4" style="display:none;">
+                        <div class="form-card">
+                            <div class="form-card-title">
+                                <i class="fa-solid fa-bolt"></i> Electricity Board (EB) Master Data
+                            </div>
+                            <div class="input-row">
+                                <div class="input-group">
+                                    <label for="ebConsumerNo">EB Consumer Number <span class="required">*</span></label>
+                                    <input type="text" id="ebConsumerNo" class="input-control" placeholder="Enter Consumer Account Number" required>
+                                </div>
+                                <div class="input-group">
+                                    <label for="ebSanctionedLoad">EB Sanctioned Load (kW) <span class="required">*</span></label>
+                                    <input type="number" id="ebSanctionedLoad" class="input-control" placeholder="e.g. 15, 20" min="0.5" step="0.1" required>
+                                </div>
+                                <div class="input-group">
+                                    <label for="ebMeterSerial">EB Meter Serial Number <span class="required">*</span></label>
+                                    <input type="text" id="ebMeterSerial" class="input-control" placeholder="Enter Meter Serial Number" required>
+                                </div>
+                            </div>
+
+                            <div class="input-group" style="margin-top: 12px;">
+                                <label>EB Meter Reading & Panel Photo <span class="required">*</span></label>
+                                <div class="upload-zone" id="uploadZone-eb">
+                                    <i class="fa-solid fa-cloud-arrow-up upload-icon"></i>
+                                    <p class="upload-text">Upload validation photograph showing EB Meter panel reading digits.</p>
+                                    <div class="upload-btn-row">
+                                        <button type="button" class="upload-btn camera-btn" onclick="triggerCameraCapture('eb')"><i class="fa-solid fa-camera"></i> Live Photo</button>
+                                        <button type="button" class="upload-btn gallery-btn" onclick="triggerGalleryUpload('eb')"><i class="fa-solid fa-folder-open"></i> Phone Gallery</button>
+                                    </div>
+                                    <p class="upload-hint" style="margin-top: 8px;">* Live photos automatically tagged with GPS coordinates</p>
+
+                                    <!-- Hidden camera and gallery files inputs -->
+                                    <input type="file" id="file-eb-camera" class="file-input" accept="image/*" capture="environment" onchange="handleLiveFileSelect(this, 'eb')">
+                                    <input type="file" id="file-eb-gallery" class="file-input" accept="image/*" onchange="handleGalleryFileSelect(this, 'eb')">
+                                </div>
+                                <div class="photo-preview-container" id="previewContainer-eb"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- STEP 5: PM & Topup Details -->
+                    <div class="form-step-section" id="stepSection-5" style="display:none;">
+                        <div class="form-card">
+                            <div class="form-card-title">
+                                <i class="fa-solid fa-wrench"></i> Diesel Generator Preventive Maintenance
+                            </div>
+                            <div class="input-row">
+                                <div class="input-group">
+                                    <label for="dgLastTopup">DG Fuel last Top-up Date <span class="required">*</span></label>
+                                    <input type="date" id="dgLastTopup" class="input-control" required>
+                                </div>
+                                <div class="input-group">
+                                    <label for="dgFullPm">Full PM (Preventive Maintenance) Completed Date <span class="required">*</span></label>
+                                    <input type="date" id="dgFullPm" class="input-control" required>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Navigation Footer inside Form -->
+                    <div class="form-actions" style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+                        <div style="display: flex; gap: 12px;">
+                            <button type="button" class="btn btn-secondary" id="prevBtn" onclick="navigateStep(-1)" style="visibility:hidden;">
+                                <i class="fa-solid fa-arrow-left"></i> Back
+                            </button>
+                            <button type="button" class="btn btn-secondary" id="draftBtn" onclick="saveAsDraft()" style="background-color: var(--warning-light); color: var(--warning); border-color: var(--warning-border); font-weight: 700;">
+                                <i class="fa-solid fa-floppy-disk"></i> Save as Draft
+                            </button>
+                        </div>
+                        <button type="button" class="btn btn-primary" id="nextBtn" onclick="navigateStep(1)">
+                            Next <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </div>
+                        </form>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ================= VIEW 4: FIELD TEAM PREVIEW & LOCK VIEW ================= -->
+            <section id="fieldTeamPreviewView" class="app-view">
+                <div class="preview-header">
+                    <div>
+                        <h1 style="font-family: var(--font-heading); font-size: 1.75rem; font-weight: 700; color: var(--text-primary);"><i class="fa-solid fa-clipboard-list" style="color: var(--accent);"></i> Review Site Information</h1>
+                        <p style="color: var(--text-secondary); font-size: 0.9rem;">Review entered parameters and photos. You can modify any details or photos before submitting.</p>
+                    </div>
+                    <div style="display: flex; gap: 12px;">
+                        <button class="btn btn-secondary" onclick="goBackToForm()"><i class="fa-solid fa-pen-to-square"></i> Modify Details</button>
+                        <button class="btn btn-success" onclick="submitFinalData()"><i class="fa-solid fa-paper-plane"></i> Final Submit</button>
+                    </div>
+                </div>
+
+                <div class="preview-grid">
+                    <!-- Left: All Entered Site Details -->
+                    <div class="preview-details-column">
+                        
+                        <!-- Block 1: Site Basic Info -->
+                        <div class="preview-section-card">
+                            <div class="preview-section-header">
+                                <div class="preview-section-title"><i class="fa-solid fa-map-pin"></i> Site Profile Info</div>
+                                <button class="table-action-btn" onclick="editSection(1)"><i class="fa-solid fa-pen"></i></button>
+                            </div>
+                            <div class="preview-data-grid">
+                                <div class="preview-item">
+                                    <span class="preview-label">SAP ID</span>
+                                    <span class="preview-val" id="prev-sapId">-</span>
+                                </div>
+                                <div class="preview-item">
+                                    <span class="preview-label">Submission Date</span>
+                                    <span class="preview-val" id="prev-date">-</span>
+                                </div>
+                                <div class="preview-item">
+                                    <span class="preview-label">Technician</span>
+                                    <span class="preview-val" id="prev-technician">-</span>
+                                </div>
+                                <div class="preview-item">
+                                    <span class="preview-label">Rigger</span>
+                                    <span class="preview-val" id="prev-rigger">-</span>
+                                </div>
+                                <div class="preview-item">
+                                    <span class="preview-label">Tower Type</span>
+                                    <span class="preview-val" id="prev-towerType">-</span>
+                                </div>
+                            </div>
+                            <div class="preview-item" style="margin-top: 16px;">
+                                <span class="preview-label">Address</span>
+                                <span class="preview-val" id="prev-address">-</span>
+                            </div>
+                        </div>
+
+                        <!-- Block 2: DG specifications -->
+                        <div class="preview-section-card">
+                            <div class="preview-section-header">
+                                <div class="preview-section-title"><i class="fa-solid fa-gears"></i> Diesel Generator Details</div>
+                                <button class="table-action-btn" onclick="editSection(2)"><i class="fa-solid fa-pen"></i></button>
+                            </div>
+                            <div class="preview-data-grid">
+                                <div class="preview-item">
+                                    <span class="preview-label">DG Make</span>
+                                    <span class="preview-val" id="prev-dgMake">-</span>
+                                </div>
+                                <div class="preview-item">
+                                    <span class="preview-label">DG Capacity</span>
+                                    <span class="preview-val" id="prev-dgCapacity">- kVA</span>
+                                </div>
+                                <div class="preview-item">
+                                    <span class="preview-label">DG Serial Number</span>
+                                    <span class="preview-val" id="prev-dgSerial">-</span>
+                                </div>
+                                <div class="preview-item">
+                                    <span class="preview-label">DG Tank Capacity</span>
+                                    <span class="preview-val" id="prev-dgTankCapacity">- Litres</span>
+                                </div>
+                            </div>
+                            <div class="preview-gallery" id="prev-dgGallery"></div>
+                        </div>
+
+                        <!-- Block 3: Battery specs -->
+                        <div class="preview-section-card">
+                            <div class="preview-section-header">
+                                <div class="preview-section-title"><i class="fa-solid fa-battery-three-quarters"></i> Battery Bank Details</div>
+                                <button class="table-action-btn" onclick="editSection(3)"><i class="fa-solid fa-pen"></i></button>
+                            </div>
+                            <div class="preview-data-grid">
+                                <div class="preview-item">
+                                    <span class="preview-label">Battery Type</span>
+                                    <span class="preview-val" id="prev-batteryType">-</span>
+                                </div>
+                                <div class="preview-item">
+                                    <span class="preview-label">Battery Make</span>
+                                    <span class="preview-val" id="prev-batteryMake">-</span>
+                                </div>
+                                <div class="preview-item">
+                                    <span class="preview-label">Quantity</span>
+                                    <span class="preview-val" id="prev-batteryQty">- Units</span>
+                                </div>
+                                <div class="preview-item">
+                                    <span class="preview-label">Battery Serial</span>
+                                    <span class="preview-val" id="prev-batterySerial">-</span>
+                                </div>
+                            </div>
+                            <div class="preview-gallery" id="prev-batteryGallery"></div>
+                        </div>
+
+                        <!-- Block 4: EB Specs -->
+                        <div class="preview-section-card">
+                            <div class="preview-section-header">
+                                <div class="preview-section-title"><i class="fa-solid fa-plug-circle-check"></i> Electricity Board Details</div>
+                                <button class="table-action-btn" onclick="editSection(4)"><i class="fa-solid fa-pen"></i></button>
+                            </div>
+                            <div class="preview-data-grid">
+                                <div class="preview-item">
+                                    <span class="preview-label">EB Consumer No.</span>
+                                    <span class="preview-val" id="prev-ebConsumerNo">-</span>
+                                </div>
+                                <div class="preview-item">
+                                    <span class="preview-label">Sanctioned Load</span>
+                                    <span class="preview-val" id="prev-ebSanctionedLoad">- kW</span>
+                                </div>
+                                <div class="preview-item">
+                                    <span class="preview-label">Meter Serial</span>
+                                    <span class="preview-val" id="prev-ebMeterSerial">-</span>
+                                </div>
+                            </div>
+                            <div class="preview-gallery" id="prev-ebGallery"></div>
+                        </div>
+
+                        <!-- Block 5: Maintenance dates -->
+                        <div class="preview-section-card">
+                            <div class="preview-section-header">
+                                <div class="preview-section-title"><i class="fa-solid fa-wrench"></i> Preventive Maintenance History</div>
+                                <button class="table-action-btn" onclick="editSection(5)"><i class="fa-solid fa-pen"></i></button>
+                            </div>
+                            <div class="preview-data-grid">
+                                <div class="preview-item">
+                                    <span class="preview-label">Last Topup Completed</span>
+                                    <span class="preview-val" id="prev-dgLastTopup">-</span>
+                                </div>
+                                <div class="preview-item">
+                                    <span class="preview-label">Full PM Completed</span>
+                                    <span class="preview-val" id="prev-dgFullPm">-</span>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- Right: Alert sidebar and quick review locks -->
+                    <div class="preview-sidebar">
+                        <div class="submit-alert-card">
+                            <div class="submit-alert-icon">
+                                <i class="fa-solid fa-lock"></i>
+                            </div>
+                            <h4 style="margin-bottom: 8px; font-weight: 600;">Data Locking Notice</h4>
+                            <p class="submit-alert-text">
+                                Clicking <strong>Final Submit</strong> will lock this site's records. You will not be able to edit any text inputs or photos. 
+                                <br><br>
+                                If changes are required later, you must request rejection/unlock authorization from <strong>MIS</strong>, <strong>IE</strong>, or <strong>IL</strong> teams.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ================= VIEW 5: VERIFIER DASHBOARD (MIS, IE, IL) ================= -->
+            <section id="approverDashboardView" class="app-view">
+                <!-- Headline summary statistics -->
+                <div class="dashboard-stats">
+                    <div class="stat-card total">
+                        <div class="stat-info">
+                            <span class="stat-title">Total Submissions</span>
+                            <span class="stat-value" id="stat-total">0</span>
+                        </div>
+                        <div class="stat-icon">
+                            <i class="fa-solid fa-database"></i>
+                        </div>
+                    </div>
+                    <div class="stat-card total" style="background-color: var(--accent-glow); border-color: var(--border-focus);">
+                        <div class="stat-info">
+                            <span class="stat-title" style="color: var(--accent);">Today's Entries Done</span>
+                            <span class="stat-value" id="stat-today" style="color: var(--accent);">0</span>
+                        </div>
+                        <div class="stat-icon" style="background-color: var(--accent); color: #ffffff;">
+                            <i class="fa-solid fa-calendar-day"></i>
+                        </div>
+                    </div>
+                    <div class="stat-card pending">
+                        <div class="stat-info">
+                            <span class="stat-title">Pending Review</span>
+                            <span class="stat-value" id="stat-pending">0</span>
+                        </div>
+                        <div class="stat-icon">
+                            <i class="fa-solid fa-hourglass-half"></i>
+                        </div>
+                    </div>
+                    <div class="stat-card approved">
+                        <div class="stat-info">
+                            <span class="stat-title">Approved Sites</span>
+                            <span class="stat-value" id="stat-approved">0</span>
+                        </div>
+                        <div class="stat-icon">
+                            <i class="fa-solid fa-circle-check"></i>
+                        </div>
+                    </div>
+                    <div class="stat-card rejected">
+                        <div class="stat-info">
+                            <span class="stat-title">Rejected Sites</span>
+                            <span class="stat-value" id="stat-rejected">0</span>
+                        </div>
+                        <div class="stat-icon">
+                            <i class="fa-solid fa-circle-xmark"></i>
+                        </div>
+                    </div>
+                </div>
+ 
+                <!-- Technician Approvals Section (Visible only when registrations are pending) -->
+                <div class="table-section-card" id="approvalsSectionCard" style="margin-bottom: 24px; display: none; border-color: var(--border);">
+                    <div class="table-filter-bar" style="border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 16px; flex-direction: row; justify-content: space-between; align-items: center;">
+                        <h2 style="font-family: var(--font-heading); font-size: 1.15rem; font-weight: 800; color: var(--accent);"><i class="fa-solid fa-user-shield" style="margin-right: 8px;"></i> Technician Registration Approvals</h2>
+                        <span class="badge badge-pending" id="approvalsCountBadge" style="background-color: var(--accent-glow); border-color: var(--border); color: var(--accent); font-weight: 800; text-transform: uppercase;">0 Requests</span>
+                    </div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Technician Name</th>
+                                    <th>Mobile Number</th>
+                                    <th>Username</th>
+                                    <th>Location / Hub</th>
+                                    <th style="text-align: center; width: 120px;">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="approvalsTableBody">
+                                <!-- Requests populated dynamically via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Table Card containing data table and export controls -->
+                <div class="table-section-card">
+                    <div class="table-filter-bar">
+                        <div class="table-actions-left" style="gap: 10px;">
+                            <div class="search-box">
+                                <i class="fa-solid fa-magnifying-glass"></i>
+                                <input type="text" id="tableSearch" class="input-control" placeholder="Search SAP ID..." onkeyup="filterApproverTable()">
+                            </div>
+                            <select id="statusFilter" class="input-control filter-select" onchange="filterApproverTable()">
+                                <option value="All">All Statuses</option>
+                                <option value="Pending Verification" selected>Pending Review</option>
+                                <option value="Approved">Approved</option>
+                                <option value="Rejected">Rejected</option>
+                            </select>
+                            <select id="approverTeamFilter" class="input-control filter-select" onchange="filterApproverTable()">
+                                <option value="All">All Field Technicians</option>
+                                <option value="Ramesh Kumar">Ramesh Kumar</option>
+                                <option value="Amit Sharma">Amit Sharma</option>
+                                <option value="Senthil Balaji">Senthil Balaji</option>
+                                <option value="Vikram Rathore">Vikram Rathore</option>
+                            </select>
+                        </div>
+                        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                            <button class="btn btn-secondary" onclick="openNewEntryForm()" style="background-color: var(--accent-light); color: var(--accent); border-color: var(--accent-border); font-weight: 600;"><i class="fa-solid fa-plus"></i> + Add New Entry</button>
+                            <button class="btn btn-primary" onclick="exportDataToExcel()"><i class="fa-solid fa-file-excel"></i> Export to Excel</button>
+                        </div>
+                    </div>
+
+                    <div class="table-container">
+                        <table id="approverTable">
+                            <thead>
+                                <tr>
+                                    <th>SAP ID</th>
+                                    <th>Submission Date & Time</th>
+                                    <th>Field Team Name (Technician)</th>
+                                    <th>DG Serial</th>
+                                    <th>EB Meter Serial</th>
+                                    <th>Status</th>
+                                    <th>Action / Audit</th>
+                                </tr>
+                            </thead>
+                            <tbody id="approverTableBody">
+                                <!-- Dynamic rows added via JS -->
+                            </tbody>
+                        </table>
+                        <div class="empty-state" id="tableEmptyState" style="display:none;">
+                            <i class="fa-solid fa-folder-open"></i>
+                            <p>No site master records match the active criteria.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+        
+        <!-- App Footer (Post-Login View, hidden by default at login page via switchView) -->
+        <footer id="appFooter" style="display: none; text-align: center; padding: 16px 0 8px; margin-top: auto; font-size: 0.65rem; color: var(--text-muted); font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; opacity: 0.8; z-index: 10;">
+            Application developed by S3 Skill Nation
+        </footer>
+    </div>
+
+    <!-- ================= MODAL: IMAGE VIEWER ================= -->
+    <div class="modal" id="imageDetailModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="imageModalTitle">Photo Validation Viewer</h3>
+                <button class="modal-close" onclick="closeModal('imageDetailModal')"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="image-detail-viewer">
+                    <div class="viewer-image-container">
+                        <img id="viewerImage" src="" alt="High resolution validation photo">
+                    </div>
+                    <p style="font-size: 0.85rem; color: var(--text-secondary); text-align: center; margin-bottom: 12px;" id="viewerCaption"></p>
+                    <button class="btn btn-secondary" onclick="closeModal('imageDetailModal')" style="background-color: var(--accent); color: white; border: none; font-weight: 700;"><i class="fa-solid fa-circle-xmark"></i> Close Image Viewer</button>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('imageDetailModal')">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODAL: MOCK IMAGE EDITOR (ROTATE & ADJUST) ================= -->
+    <div class="modal" id="imageEditModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Adjust Site Validation Photo</h3>
+                <button class="modal-close" onclick="closeModal('imageEditModal')"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="image-editor-body">
+                    <div class="editor-preview-container">
+                        <img id="editorImage" src="" alt="Validation Edit Preview">
+                    </div>
+                    <div class="editor-controls">
+                        <button class="editor-control-btn" onclick="rotateEditorImage(-90)"><i class="fa-solid fa-rotate-left"></i> Rotate L</button>
+                        <button class="editor-control-btn" onclick="rotateEditorImage(90)"><i class="fa-solid fa-rotate-right"></i> Rotate R</button>
+                        <button class="editor-control-btn" onclick="applyEditorFilter('contrast')"><i class="fa-solid fa-circle-half-stroke"></i> Contrast</button>
+                        <button class="editor-control-btn" onclick="applyEditorFilter('grayscale')"><i class="fa-solid fa-droplet-slash"></i> Grayscale</button>
+                        <button class="editor-control-btn" onclick="resetEditorEffects()"><i class="fa-solid fa-sliders"></i> Reset</button>
+                    </div>
+                    <p style="font-size: 0.8rem; color: var(--text-muted); text-align: center;">Note: Edits will automatically save to this validation entry's active base64 dataset.</p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('imageEditModal')">Cancel</button>
+                <button class="btn btn-primary" onclick="saveEditorEdits()">Save Adjustments</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODAL: AUDITOR REJECTION & REMARKS DIALOG ================= -->
+    <div class="modal" id="rejectionModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Reject Validation Entry</h3>
+                <button class="modal-close" onclick="closeModal('rejectionModal')"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="input-group" style="margin-bottom: 20px;">
+                    <label for="rejectionReason">Predefined Audit Rejection Reason <span class="required">*</span></label>
+                    <select id="rejectionReason" class="input-control" onchange="handleRejectionPreset(this)">
+                        <option value="" disabled selected>Select a standard reason</option>
+                        <option value="Blurry Photo / Labels not readable">Blurry Photo / Labels not readable</option>
+                        <option value="Incorrect DG or Meter Serial Number entered">Incorrect DG or Meter Serial Number entered</option>
+                        <option value="Incomplete details provided in the fields">Incomplete details provided in the fields</option>
+                        <option value="Custom Reason">Custom Reason (Provide below)...</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label for="rejectionRemarks">Auditor Feedback & Detail Remarks <span class="required">*</span></label>
+                    <textarea id="rejectionRemarks" class="input-control" rows="4" placeholder="Explain detailed corrective actions required by the field team..." style="resize:none;" required></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('rejectionModal')">Cancel Audit Action</button>
+                <button class="btn btn-danger" onclick="confirmRejection()"><i class="fa-solid fa-circle-xmark"></i> Lock Rejection</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODAL: AUDIT ACTION SUMMARY (VIEW DETAILS) ================= -->
+    <div class="modal" id="auditDetailModal">
+        <div class="modal-content large">
+            <div class="modal-header">
+                <h3>Site Master Review - <span id="audit-sap-id" style="color: var(--accent);">SAP-101</span></h3>
+                <button class="modal-close" onclick="closeModal('auditDetailModal')"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="preview-grid" style="grid-template-columns: 1fr;">
+                    
+                    <!-- Submission state banner -->
+                    <div style="background: #f8fafc; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 16px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: var(--shadow-sm);">
+                        <div style="display: flex; flex-direction: column; gap: 4px;">
+                            <span style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600;">Submission State</span>
+                            <div id="audit-status-badge"></div>
+                        </div>
+                        <div style="display: flex; flex-direction: column; gap: 4px; text-align: right;">
+                            <span style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600;">Last Updated / Entry Employee</span>
+                            <span style="font-weight: 700; font-size: 0.95rem; color: var(--text-primary);" id="detail-employee-name">-</span>
+                        </div>
+                    </div>
+
+                    <!-- Details sections layout -->
+                    <div class="audit-details-grid">
+                        
+                        <!-- Site Basics -->
+                        <div style="background: #ffffff; border: 1px solid var(--border); border-radius: var(--radius-md); padding: 18px; box-shadow: var(--shadow-sm);">
+                            <h4 style="margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 6px; font-weight: 700; color: var(--text-primary);"><i class="fa-solid fa-map-pin" style="color: var(--accent);"></i> Site Location & Date</h4>
+                            <div style="display: flex; flex-direction: column; gap: 10px;">
+                                <div style="display: flex; justify-content: space-between;"><span style="color: var(--text-secondary); font-size: 0.85rem; font-weight: 500;">Field Team Name (Tech)</span><span id="audit-technician-detail" style="font-weight: 600; color: var(--text-primary);">-</span></div>
+                                <div style="display: flex; justify-content: space-between;"><span style="color: var(--text-secondary); font-size: 0.85rem; font-weight: 500;">Rigger Name</span><span id="audit-rigger" style="font-weight: 600; color: var(--text-primary);">-</span></div>
+                                <div style="display: flex; justify-content: space-between;"><span style="color: var(--text-secondary); font-size: 0.85rem; font-weight: 500;">Last Updated Date & Time</span><span id="audit-date" style="font-weight: 600; color: var(--text-primary);">-</span></div>
+                                <div style="display: flex; justify-content: space-between;"><span style="color: var(--text-secondary); font-size: 0.85rem; font-weight: 500;">Tower Type</span><span id="audit-towerType" style="font-weight: 600; color: var(--text-primary);">-</span></div>
+                                <div style="display: flex; flex-direction: column; gap: 4px; margin-top: 4px;">
+                                    <span style="color: var(--text-secondary); font-size: 0.85rem; font-weight: 500;">Address</span>
+                                    <span id="audit-address" style="font-size: 0.85rem; color: var(--text-primary); line-height: 1.4;">-</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- DG Details -->
+                        <div style="background: #ffffff; border: 1px solid var(--border); border-radius: var(--radius-md); padding: 18px; box-shadow: var(--shadow-sm);">
+                            <h4 style="margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 6px; font-weight: 700; color: var(--text-primary);"><i class="fa-solid fa-gears" style="color: var(--accent);"></i> Diesel Generator (DG)</h4>
+                            <div style="display: flex; flex-direction: column; gap: 10px;">
+                            <div style="display: flex; justify-content: space-between;"><span style="color: var(--text-secondary); font-size: 0.85rem; font-weight: 500;">DG Make</span><span id="audit-dgMake" style="font-weight: 600; color: var(--text-primary);">-</span></div>
+                            <div style="display: flex; justify-content: space-between;"><span style="color: var(--text-secondary); font-size: 0.85rem; font-weight: 500;">DG Capacity</span><span id="audit-dgCapacity" style="font-weight: 600; color: var(--text-primary);">- kVA</span></div>
+                            <div style="display: flex; justify-content: space-between;"><span style="color: var(--text-secondary); font-size: 0.85rem; font-weight: 500;">DG Engine Serial</span><span id="audit-dgSerial" style="font-weight: 600; color: var(--text-primary);">-</span></div>
+                            <div style="display: flex; justify-content: space-between;"><span style="color: var(--text-secondary); font-size: 0.85rem; font-weight: 500;">DG Tank Capacity</span><span id="audit-dgTankCapacity" style="font-weight: 600; color: var(--text-primary);">- Litres</span></div>
+                            </div>
+                            <div class="preview-gallery" id="audit-dgGallery" style="margin-top: 12px;"></div>
+                            <div id="audit-dg-source-banner"></div>
+                        </div>
+
+                        <!-- Battery details -->
+                        <div style="background: #ffffff; border: 1px solid var(--border); border-radius: var(--radius-md); padding: 18px; box-shadow: var(--shadow-sm);">
+                            <h4 style="margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 6px; font-weight: 700; color: var(--text-primary);"><i class="fa-solid fa-car-battery" style="color: var(--accent);"></i> Battery Specifications</h4>
+                            <div style="display: flex; flex-direction: column; gap: 10px;">
+                                <div style="display: flex; justify-content: space-between;"><span style="color: var(--text-secondary); font-size: 0.85rem; font-weight: 500;">Battery Type</span><span id="audit-batteryType" style="font-weight: 600; color: var(--text-primary);">-</span></div>
+                                <div style="display: flex; justify-content: space-between;"><span style="color: var(--text-secondary); font-size: 0.85rem; font-weight: 500;">Battery Make</span><span id="audit-batteryMake" style="font-weight: 600; color: var(--text-primary);">-</span></div>
+                                <div style="display: flex; justify-content: space-between;"><span style="color: var(--text-secondary); font-size: 0.85rem; font-weight: 500;">Quantity</span><span id="audit-batteryQty" style="font-weight: 600; color: var(--text-primary);">-</span></div>
+                                <div style="display: flex; justify-content: space-between;"><span style="color: var(--text-secondary); font-size: 0.85rem; font-weight: 500;">Battery Serial No.</span><span id="audit-batterySerial" style="font-weight: 600; color: var(--text-primary);">-</span></div>
+                            </div>
+                            <div class="preview-gallery" id="audit-batteryGallery" style="margin-top: 12px;"></div>
+                            <div id="audit-battery-source-banner"></div>
+                        </div>
+
+                        <!-- EB Details -->
+                        <div style="background: #ffffff; border: 1px solid var(--border); border-radius: var(--radius-md); padding: 18px; box-shadow: var(--shadow-sm);">
+                            <h4 style="margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 6px; font-weight: 700; color: var(--text-primary);"><i class="fa-solid fa-plug-circle-bolt" style="color: var(--accent);"></i> Electricity Board (EB)</h4>
+                            <div style="display: flex; flex-direction: column; gap: 10px;">
+                                <div style="display: flex; justify-content: space-between;"><span style="color: var(--text-secondary); font-size: 0.85rem; font-weight: 500;">EB Consumer No.</span><span id="audit-ebConsumerNo" style="font-weight: 600; color: var(--text-primary);">-</span></div>
+                                <div style="display: flex; justify-content: space-between;"><span style="color: var(--text-secondary); font-size: 0.85rem; font-weight: 500;">Sanctioned Load</span><span id="audit-ebSanctionedLoad" style="font-weight: 600; color: var(--text-primary);">- kW</span></div>
+                                <div style="display: flex; justify-content: space-between;"><span style="color: var(--text-secondary); font-size: 0.85rem; font-weight: 500;">Meter Serial No.</span><span id="audit-ebMeterSerial" style="font-weight: 600; color: var(--text-primary);">-</span></div>
+                            </div>
+                            <div class="preview-gallery" id="audit-ebGallery" style="margin-top: 12px;"></div>
+                            <div id="audit-eb-source-banner"></div>
+                        </div>
+
+                        <!-- Maintenance Info -->
+                        <div style="background: #ffffff; border: 1px solid var(--border); border-radius: var(--radius-md); padding: 18px; grid-column: span 1; box-shadow: var(--shadow-sm);">
+                            <h4 style="margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 6px; font-weight: 700; color: var(--text-primary);"><i class="fa-solid fa-wrench" style="color: var(--accent);"></i> PM History & Audit Logs</h4>
+                            <div style="display: flex; flex-direction: column; gap: 12px;">
+                                <div style="display: flex; justify-content: space-between;"><span style="color: var(--text-secondary); font-size: 0.85rem; font-weight: 500;">Last Fuel Top-up Date</span><span id="audit-dgLastTopup" style="font-weight: 600; color: var(--text-primary);">-</span></div>
+                                <div style="display: flex; justify-content: space-between;"><span style="color: var(--text-secondary); font-size: 0.85rem; font-weight: 500;">Full PM Completed Date</span><span id="audit-dgFullPm" style="font-weight: 600; color: var(--text-primary);">-</span></div>
+                                <div style="display: flex; flex-direction: column; gap: 4px; border-top: 1px solid var(--border); padding-top: 12px; margin-top: 4px;">
+                                    <span style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600;">Audit Rejection Remarks</span>
+                                    <span id="audit-rejection-remarks" style="font-size: 0.85rem; color: var(--danger); line-height: 1.4; font-weight: 600;">None</span>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer" id="auditModalActions" style="justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+                <span id="auditVerifierPill" style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600;">Verification actions restricted by access</span>
+                <div style="display: flex; gap: 12px;">
+                    <button class="btn btn-secondary" onclick="closeModal('auditDetailModal')">Close</button>
+                    <button class="btn btn-secondary" id="techActionRequestEditBtn" onclick="requestEditPermission()" style="background-color: var(--warning-light); color: var(--warning); border-color: var(--warning-border); font-weight: 700; display: none;"><i class="fa-solid fa-lock-open"></i> Request Edit Access</button>
+                    <button class="btn btn-danger" id="auditActionRejectBtn" onclick="triggerRejectFromAudit()"><i class="fa-solid fa-circle-xmark"></i> Reject Entry</button>
+                    <button class="btn btn-success" id="auditActionApproveBtn" onclick="approveSiteSubmission()"><i class="fa-solid fa-circle-check"></i> Approve Site</button>
+                    <button class="btn btn-success" id="auditActionApproveEditBtn" onclick="approveEditUnlock()" style="display: none;"><i class="fa-solid fa-lock-open"></i> Approve Edit Unlock</button>
+                    <button class="btn btn-danger" id="auditActionDenyEditBtn" onclick="denyEditUnlock()" style="display: none;"><i class="fa-solid fa-ban"></i> Deny Edit</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODAL: TECHNICIAN PROFILE VIEW ================= -->
+    <div class="modal" id="techProfileModal">
+        <div class="modal-content" style="max-width: 400px; border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow-lg);">
+            <div class="modal-header" style="background: var(--accent); color: white; padding: 20px 24px;">
+                <h3 style="font-family: var(--font-heading); font-size: 1.25rem; margin: 0;"><i class="fa-solid fa-user-shield"></i> Technician Profile</h3>
+                <button class="modal-close" onclick="closeModal('techProfileModal')" style="color: white; opacity: 0.8;"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body" style="padding: 24px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 16px;">
+                <div style="width: 80px; height: 80px; border-radius: 50%; background: #f3e8ff; border: 3px solid var(--accent); display: flex; align-items: center; justify-content: center; font-size: 2rem; font-weight: 800; color: var(--accent); text-transform: uppercase; box-shadow: var(--shadow-sm);" id="tech-profile-avatar">FT</div>
+                <div>
+                    <h4 style="font-size: 1.2rem; font-weight: 700; color: var(--text-primary); margin-bottom: 4px;" id="tech-profile-name">Ramesh Kumar</h4>
+                    <span class="badge" style="font-weight: 700; background: var(--lavender-light); color: var(--accent); border: 1px solid var(--border); font-size: 0.8rem; padding: 4px 12px; border-radius: 20px;" id="tech-profile-role">Field Team Technician</span>
+                </div>
+                
+                <div style="width: 100%; border-top: 1px solid var(--border); padding-top: 16px; display: flex; flex-direction: column; gap: 12px; text-align: left;">
+                    <div style="display: flex; align-items: center; gap: 12px;">
+                        <i class="fa-solid fa-phone" style="color: var(--accent); width: 20px; font-size: 1.1rem;"></i>
+                        <div style="display: flex; flex-direction: column;">
+                            <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase;">Mobile Number</span>
+                            <a id="tech-profile-mobile" href="tel:" style="font-weight: 700; color: var(--accent); text-decoration: underline;">+91 98765 43210</a>
+                        </div>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 12px;">
+                        <i class="fa-solid fa-map-location-dot" style="color: var(--accent); width: 20px; font-size: 1.1rem;"></i>
+                        <div style="display: flex; flex-direction: column;">
+                            <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase;">Hub / Circle Location</span>
+                            <span style="font-weight: 600; color: var(--text-primary);" id="tech-profile-location">Noida hub</span>
+                        </div>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 12px;">
+                        <i class="fa-solid fa-envelope" style="color: var(--accent); width: 20px; font-size: 1.1rem;"></i>
+                        <div style="display: flex; flex-direction: column;">
+                            <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase;">Username (Portal)</span>
+                            <code style="font-weight: 700; color: var(--accent); font-size: 0.9rem;" id="tech-profile-username">tech1</code>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer" style="background: #f8fafc; padding: 12px 24px; display: flex; justify-content: center;">
+                <button class="btn btn-secondary" onclick="closeModal('techProfileModal')" style="width: 100%; font-weight: 700;">Close Profile</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Application Script -->
+    <script src="app.js"></script>
+</body>
+</html>
